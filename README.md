@@ -107,6 +107,9 @@ markets partially anticipated the decision.
 - Volume data had 8 missing values that were forward-filled, 
   which may slightly affect volume-related conclusions
 
+## Research Paper
+https://papers.ssrn.com/sol3/papers.cfm?abstract_id=7079358
+
 ## How to Run
 pip install pandas matplotlib yfinance
 python data_cleaning.py
