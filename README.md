@@ -1,121 +1,75 @@
-# Nifty50 Market Analysis (2022-2026)
+# Nifty50 Market Analysis (2022–2026)
 
 ## Overview
-This project analyzes 4 years of Nifty50 index data to identify 
-patterns in returns, volatility, and trading volume using Python.
-The goal was to understand how macroeconomic events and seasonal 
-patterns affect Indian equity markets. Tools used: pandas for data 
-cleaning, matplotlib for visualization, and yfinance to obtain 
-historical data.
+This repository accompanies my SSRN working paper (**Version 2.0**): *"Asymmetric Market Recovery in Nifty50: Comparing Cumulative Abnormal Returns Across Geopolitical and Political Shocks (2022–2024)"*.
+
+It studies how Indian equities react to and recover from major macroeconomic shocks across 2021–2026, combining:
+1. **Out-of-Sample Event Study (`[-125, -6]` estimation window)**: Replaces the v1.0 full-sample baseline with a clean 120-trading-day pre-event benchmark and formal parametric $t$-statistics and $p$-values across pre-event (`[-5, -1]`), event-day (`[0]`), post-event (`[+1, +5]`), and full (`[-5, +5]`) windows.
+2. **GARCH(1,1) & EGARCH(1,1) Volatility Modeling via MLE**: Custom Maximum Likelihood estimation with numerical Hessian standard errors and a Likelihood Ratio test confirming significant asymmetric leverage ($\hat{\gamma} = -0.1477$, $p < 0.0001$).
+3. **Cross-Sectional OLS Market Model**: Sector-level constituent analysis across 10 major Nifty50 stocks ($R_{i,t} = \alpha_i + \beta_i R_{m,t} + \epsilon_{i,t}$) comparing the 2022 Russia-Ukraine shock against the 2024 General Election shock.
 
 ## Data Source
-Data was obtained using the yfinance Python library.
-- Index: Nifty50 (^NSEI)
-- Period: January 2022 to January 2026
-- Columns: Date, Close, High, Low, Open, Volume
-- Frequency: Daily trading data (988 rows after cleaning)
+- Source: `yfinance` (auto-adjusted daily prices)
+- Index: Nifty50 (`^NSEI`), June 2021 – December 2025 (`1,135` trading days after return calculation, extending back to mid-2021 so the February 2022 event has a full 120-day pre-event estimation window)
+- Constituents: `RELIANCE`, `TCS`, `INFY`, `HDFCBANK`, `BAJFINANCE`, `MARUTI`, `ICICIBANK`, `M&M`, `SUNPHARMA`, `LT`
 
-## Methodology
-1. Loaded raw CSV with corrected column headers
-2. Converted Date column to datetime format and sorted chronologically
-3. Replaced 8 zero Volume values with NaN and applied forward fill
-4. Calculated daily returns using percentage change on Close price
-5. Performed monthly aggregation for return and volatility analysis
-6. Computed 30-day rolling volatility to track risk over time
+## Repository Files
+- `download_data.py`: Downloads `^NSEI` and the 10 Nifty50 constituent closing price series.
+- `data_cleaning.py`: Sorts dates, handles 9 zero-volume entries via forward-fill, and calculates daily returns.
+- `event_study.py`: Runs the 120-day pre-event Nifty50 event study ($t$-stats and $p$-values) and the cross-sectional OLS Market Model across constituents.
+- `volatility_models.py`: Fits GARCH(1,1) and EGARCH(1,1) via Gaussian MLE, computes Fisher Information standard errors, and tests standardized event shocks.
+- `AN.py` & `viz.py`: Monthly seasonality, volume correlation, and rolling volatility scripts from v1.0.
+- `paper/Nifty50_Paper_v2.tex`: Full LaTeX source for Version 2.0 of the research paper.
+
+## Key Empirical Results (Version 2.0)
+
+### 1. Index-Level Event Study (`[-125, -6]` Benchmark)
+
+| Event | Date | $AR_0$ | $t_{AR_0}$ ($p$-value) | $CAR_{[+1,+5]}$ | $t_{\text{Post}}$ ($p$-value) | $CAR_{[-5,+5]}$ | $t_{\text{Full}}$ ($p$-value) |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| Russia-Ukraine War | 2022-02-24 | -4.82% | -4.78 (< 0.001) | -0.16% | -0.07 (0.945) | -6.67% | -1.99 (0.048) |
+| RBI Rate Hike | 2022-05-04 | -2.26% | -1.83 (0.070) | -2.91% | -1.06 (0.293) | -4.29% | -1.05 (0.297) |
+| US Fed Rate Hike | 2022-06-15 | -0.22% | -0.17 (0.867) | -1.55% | -0.54 (0.591) | -5.77% | -1.36 (0.178) |
+| Adani Crisis | 2023-01-25 | -1.32% | -1.58 (0.117) | -1.93% | -1.03 (0.304) | -3.25% | -1.17 (0.244) |
+| Election Results | 2024-06-04 | -6.05% | -8.30 (< 0.001) | +5.57% | +3.42 (< 0.001) | +0.38% | +0.16 (0.874) |
+
+- **Geopolitical persistence**: Russia-Ukraine caused a significant $-4.82\%$ event-day drop ($t = -4.78$) and a statistically significant 11-day cumulative loss of $-6.67\%$ ($p = 0.048$).
+- **Political mean reversion**: The 2024 Election triggered an $-8.30\sigma$ crash on Day 0 ($-6.05\%$), followed by a statistically significant $+5.57\%$ rebound over `[+1, +5]` ($t = +3.42$, $p = 0.0009$), bringing the net 11-day `CAR` back to statistical neutrality ($+0.38\%$, $p = 0.874$).
+- **Anticipation effect**: Around the June 2022 Fed hike, almost all damage happened before the announcement (`CAR[-5, -1] = -4.01%`), leaving Day 0 flat ($-0.22\%$, $p = 0.867$).
+
+### 2. Conditional Volatility (GARCH & EGARCH MLE)
+- **GARCH(1,1)**: $\hat{\omega} = 0.02177$, $\hat{\alpha} = 0.0973$ ($z=3.28$), $\hat{\beta} = 0.8752$ ($z=18.78$). Persistence $\hat{\alpha}+\hat{\beta} = 0.9725$ indicates slow decay of volatility clusters; implied unconditional daily volatility is `0.8892%` (`14.12%` annualized).
+- **EGARCH(1,1)**: Leverage parameter $\hat{\gamma} = -0.1477$ ($z = -4.60$) confirms negative returns amplify volatility more than positive returns of equal size. A Likelihood Ratio test strongly favors EGARCH over symmetric GARCH ($\chi^2 = 15.80$, $p = 0.00007$).
 
 ## Visualizations
 
-### 1. Nifty50 Closing Price (2022-2026)
-![Closing Price](price_trend.png)
-Nifty50 grew from ~15,200 in mid-2022 to ~26,000 by 2026, 
-reflecting a long-term bull market interrupted by two major 
-shock events.
-
-### 2. Average Monthly Return
-![Monthly Returns](monthly_returns.png)
-January and February show the only negative average daily 
-returns across the dataset, indicating consistent seasonal 
-weakness at the start of the calendar year.
-
-### 3. Monthly Volatility
-![Monthly Volatility](monthly_volatility.png)
-June shows the highest monthly volatility while July shows 
-the lowest, suggesting mid-year uncertainty followed by 
-market stabilization.
-
-### 4. Trading Volume Over Time
-![Volume](volume_trend.png)
-Volume remained relatively stable throughout 2022-2026 with 
-occasional spikes, confirming that major price movements were 
-not always accompanied by unusually high trading activity.
-
-### 5. 30-Day Rolling Volatility
-![Rolling Volatility](rolling_volatility.png)
-Two clear volatility regimes are visible — the 2022 geopolitical 
-shock and the 2024 election spike — with relative calm in between.
-
-### 6. Event Study — Cumulative Abnormal Returns
+### Event Study CARs with 95% Confidence Bands
 ![Event Study](event_study.png)
-Five major macro events analyzed using event study methodology. 
-Geopolitical shocks produced sustained losses. Political shocks 
-showed sharp drops with fast recovery.
 
-## Key Findings
+### GARCH(1,1) vs. EGARCH(1,1) Volatility Clustering
+![GARCH Volatility](garch_volatility.png)
 
-Finding 1 — Geopolitical Shock (Early 2022):
-Nifty50 experienced its sharpest volatility spike in the dataset 
-during early 2022, coinciding with the Russia-Ukraine conflict. 
-Foreign institutional investors withdrew capital from emerging 
-markets including India, driving prices to the dataset's lowest 
-levels (~15,200) and daily volatility above 1.6%.
+### Cross-Sectional Constituent CAR Comparison
+![Constituent Comparison](constituent_car_comparison.png)
 
-Finding 2 — Election Uncertainty (Mid-2024):
-A sharp volatility spike occurred in mid-2024 following Indian 
-general election results. Markets had priced in a stronger mandate 
-for the ruling party. The unexpected outcome triggered panic 
-selling, producing one of the largest single-period volatility 
-spikes in the 4-year window despite a long-term upward price trend.
-
-Finding 3 — Seasonal Weakness (January-February):
-January and February consistently showed negative average daily 
-returns across the dataset, with above-average volatility. This 
-suggests a recurring seasonal pattern of weakness in the first two 
-months of the year in Indian markets, possibly linked to global 
-portfolio rebalancing at the start of the calendar year.
-
-Finding 4 — Elevated Post-2024 Risk:
-After mid-2024, despite a price recovery and bull run, rolling 
-volatility remained elevated and spiked again in early 2025. 
-This indicates that rising prices did not mean falling risk — 
-a important distinction for any risk-aware investor.
-
-Finding 5 — Event Study Analysis:
-Across 5 major macro events (2022-2024), markets showed two 
-distinct recovery patterns. Geopolitical shocks (Russia-Ukraine) 
-produced sustained negative CAR with no recovery within a 5-day 
-window (-6.7%). Political shocks (Election 2024) produced sharp 
-single-day drops (-4.7%) followed by full recovery within 3 days. 
-US Fed rate hike damage began 4 days before the event, suggesting 
-markets partially anticipated the decision.
-
-## Limitations
-- Analysis covers index-level data only; no sectoral breakdown
-- The 4-year window captures only 2 major shock events, which 
-  limits the generalizability of seasonal findings
-- Events were identified manually by visual inspection, not through 
-  a formal statistical event detection method
-- Volume data had 8 missing values that were forward-filled, 
-  which may slightly affect volume-related conclusions
+### Historical Descriptive Plots (v1.0)
+- ![Closing Price](price_trend.png)
+- ![30-Day Rolling Volatility](rolling_volatility.png)
+- ![Monthly Returns](monthly_returns.png)
+- ![Monthly Volatility](monthly_volatility.png)
+- ![Trading Volume](volume_trend.png)
 
 ## Research Paper
-https://papers.ssrn.com/sol3/papers.cfm?abstract_id=7079358
+SSRN Working Paper: https://papers.ssrn.com/sol3/papers.cfm?abstract_id=7079358
 
 ## How to Run
-pip install pandas matplotlib yfinance
+```bash
+pip install -r requirements.txt
+python download_data.py
 python data_cleaning.py
-python AN.py
-python viz.py
+python event_study.py --no-show
+python volatility_models.py --no-show
+```
 
 ## Author
-Yashraj Patil
-
+Yashraj Sunil Patil
