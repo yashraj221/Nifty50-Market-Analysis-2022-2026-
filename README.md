@@ -60,7 +60,7 @@ It studies how Indian equities react to and recover from major macroeconomic sho
 - ![Trading Volume](volume_trend.png)
 
 ## Research Paper
-SSRN Working Paper: https://papers.ssrn.com/sol3/papers.cfm?abstract_id=7079358
+SSRN Paper: https://papers.ssrn.com/sol3/papers.cfm?abstract_id=7079358
 
 ## How to Run
 ```bash
